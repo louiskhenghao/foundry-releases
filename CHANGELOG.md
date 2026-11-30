@@ -1,5 +1,18 @@
 # Foundry releases
 
+## 3.4.1 — 2026-11-30
+
+**A restarted goal no longer runs its final review over and over, and the Inbox says what closed an item.**
+
+- **No review loop after a restart.** A goal whose final review had failed waits for you in the Inbox. Restarting it (**⋯ → Restart…**, all tasks or one) left that question open. When the review failed again, its new question was swallowed by the open one, the goal stayed in review, and Foundry ran the review again straight away: one paid reviewer session after another, with nobody asked.
+  - A restart now closes what it makes moot: the final review's question, the budget's, and those of the tasks it runs again or skips, held commands included.
+  - A question asked again while the same one is still open holds the goal, as the first one did.
+  - A final review that already waits for your answer is not run again. A goal an older version left in that loop stops at its next pass and waits for you.
+- **A restarted goal over its budget asks again.** It used to stay in Running with nothing started and no question.
+- **A held command runs only while its session can go on.** A command Foundry held for your approval (a push, a deploy) used to run whenever you approved it, even after the session that asked for it was over, in a folder that may hold other work by then. It still runs while that session can go on: it is working, its checks are running, or it waits to be resumed after a question to you, a usage limit, a pause or a restart of Foundry. Once that attempt has finished, or a newer attempt of the task has taken over, approving it runs nothing: the item closes as *Closed: the session that asked had ended, so the command was not run*.
+- **The Inbox says what closed an item.** An item Foundry closed itself used to read as an answer you never gave, such as *Answered: Retry with hint*. It now says what closed it: *Closed: the goal was restarted*, *Closed: the goal was resumed*, *Closed: the goal was cancelled*, *Closed: its task was skipped*, *Closed: the delivery ran again* or *Closed: the delivery finished*. The goal's Activity, Telegram and Discord say the same, and Learnings, the goal's Conversation and Memory no longer read such an item as your answer.
+- **Old items tidied.** When it starts, Foundry closes the items an older version left open on skipped tasks and cancelled goals, and a goal's final-review and budget questions left open by a restart in an older version, so that goal's redone work is reviewed.
+
 ## 3.4.0 — 2026-11-25
 
 **Merges that take minutes instead of an hour and a half, and say what they run.**
