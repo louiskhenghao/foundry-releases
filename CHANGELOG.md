@@ -1,5 +1,22 @@
 # Foundry releases
 
+## 3.4.2 — 2026-12-01
+
+**Restart, Resume and rollbacks keep your work where it belongs.**
+
+- **A rollback never takes back another task's work.** When a task's attempts kept getting worse, Foundry reset the workspace to the task's best attempt. That reset could also remove work another task had landed meanwhile; that task still read *done*. A rollback now happens only over the task's own work.
+- **Restart starts over.** After a restart, a task that had been waiting on a question, a usage limit or a pause took up its old session in the freshly prepared workspace. That session still remembered work the restart had dropped. It now starts a fresh attempt.
+- **"Restart from here" restarts only what it says.** It used to mark every other failed or blocked task of the goal as skipped. Now only the tasks the restarted one waits for are skipped. Every other task keeps its state, its attempts and its question in the Inbox.
+- **Two tasks that must run alone no longer start together.** They could both start in the same moment in the goal's workspace, and their commit failed.
+- **Resume takes on only what it should.**
+  - Resuming a paused goal no longer restarts tasks that were waiting on your answer.
+  - A task's open questions close only when the task itself runs again.
+  - A move of the data folder leaves goals as they were.
+- **Signing in to an MCP server from Codex works.** The sign-in link is shown once Codex asks for it.
+- **A data folder whose `engine.db` is on its own is read.** Settings → Engine's folder test, and the move from an older install, refused such a folder ("engine.db could not be read"). That is what a backup copy leaves, or a Linux install after it stops. The move now reads it, including when a newer Foundry wrote it.
+- **A failed session says why.** When a coding agent's session failed, Foundry kept only "error during execution". It now keeps the agent's own error text, for example a Codex `config.toml` it cannot read.
+- **A coding agent installed from Settings is found at once,** without restarting Foundry.
+
 ## 3.4.1 — 2026-11-30
 
 **A restarted goal no longer runs its final review over and over, and the Inbox says what closed an item.**
