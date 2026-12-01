@@ -1,5 +1,18 @@
 # Foundry releases
 
+## 3.5.2 — 2026-12-01
+
+**Foundry never deletes your work in a goal's progress folder, and never commits it.**
+
+- **Changes you leave uncommitted in a goal's progress folder are moved aside, not committed or deleted.**
+  - This happens before a task starts there, before a landing or a base sync, around the browser QA and an investigation, at a manual resolution's Finish, before Re-render and before Re-run Clarify.
+  - Foundry copies them to `.foundry/<goal>/kept/<time>-<step>/` and clears them from the folder, and a note on the goal names what was kept and where.
+  - Before, the browser QA and an investigation could delete them, and a task's commit could take them into your pull request.
+- **When it can't do that safely, the step waits and says why.** For example: a merge or rebase you have under way, a submodule you moved, or a file locked by an editor. A landing that waits does not re-run paid attempts.
+- **What a task's checks leave for its Worker to decide on stays until the Worker has decided.** What it does not keep is moved aside at the landing.
+- **Your own commits are yours.** A commit you make in the folder during the browser QA or an investigation stays; only the session's own commits are taken back.
+- **One window remains: don't edit the progress folder while a task's session or checks run there.** Foundry can't tell such a change from the task's own work or its checks' output, and it can go into the task's commit, as before.
+
 ## 3.5.1 — 2026-12-01
 
 **Foundry stops what it started, asks before it fixes what you accepted, and no longer throws away your uncommitted work when it writes the docs.**
