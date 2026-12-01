@@ -1,5 +1,18 @@
 # Foundry releases
 
+## 3.4.3 — 2026-12-01
+
+**Antigravity can run commands again, and the guard reads exactly what a command does.**
+
+- **Antigravity works again.** With Antigravity 1.5, every shell command a worker ran was blocked as "leaving the local workspace", even `bun test`. Antigravity 1.5 sends the whole prompt with each command, and the guard read all of it. It now reads only the command.
+  - The guard also stops `firebase deploy`, `gh pr review` and `gh pr comment`, and a `vercel` that was getting through: after `&`, inside `( )`, behind `nohup` or `time`, through `bash -lc`, or with its output sent to a file.
+  - A call that carries two different commands is refused: approving it would have run both.
+  - A guard that fails or takes too long refuses the command instead of letting it through.
+  - A long chain of commands is checked in a fraction of a second; it could take 20 seconds.
+- **A refused MCP tool call is a note on the goal, not a question in the Inbox.** Approving one would have run the tool's arguments as a shell command.
+- **The reviewers' and the Explainer's shell stays read-only.** Some ways of reading could still write a file or start a program: `git -c …`, `sort -o`, a `sed` script with `w`, `ls & …`, an option hidden in quotes. They are refused now, and a read-only Antigravity role can no longer edit files.
+- **Settings → Safety refuses an extra pattern that would block every command:** one that cannot be read, whitespace alone, or one that matches ordinary commands such as `ls`. A bad pattern already saved is shown in red, and it blocks commands rather than switching the guard off.
+
 ## 3.4.2 — 2026-12-01
 
 **Restart, Resume and rollbacks keep your work where it belongs.**
