@@ -1,5 +1,13 @@
 # Foundry releases
 
+## 3.5.4 — 2026-12-01
+
+**A restart during a task's checks no longer pays for a fresh attempt when the task is out of continuations, and the Activity says what really happens.**
+
+- **A restart during the checks never costs a fresh attempt when the session had finished.** At the continuation limit, Foundry used to drop the attempt and start a new paid one. Now the checks run again first, and the task lands if they pass. Pause now and Cancel already behaved this way.
+- **The Activity no longer says "its session will be resumed"** after such a restart, only to say a moment later that no session runs.
+- **A test that failed every evening** between 22:00 and midnight UTC now checks the account card's reset day by the clock.
+
 ## 3.5.3 — 2026-12-01
 
 **A new file you make in the progress folder while a task's checks run is no longer committed, checks stopped by a pause run again before any paid session, and previews a crash left running are stopped.**
