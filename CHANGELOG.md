@@ -1,5 +1,38 @@
 # Foundry releases
 
+## 3.5.0 — 2026-12-01
+
+**Foundry checks its own judgement before it asks you: a check nothing could judge is no longer a failure, a failing review is challenged, and a stuck task gets a diagnosis first.**
+
+- **A check nothing could judge is Unverified, not failed.** A command that cannot start on this computer (a tool that isn't installed) or a reviewer that gave no verdict no longer fails the task.
+  - The worker is told what is missing and whose it is to provide.
+  - The goal says "3 of 4 checks hold, 1 could not be verified".
+  - You can accept it with Skip. The goal records what it was accepted with, and says it was accepted with checks that could not be verified, not "despite failing checks".
+  - Settings → Unverified checks.
+- **Workers disclose what the diff does not show:** the judgement calls they made, what they left out, what they could not verify and what they ruled out. You see it in the task drawer and the pull request.
+- **Workers run a Pre-check before they stop** (Claude Code for now). They read each reviewer check's rubric and can run their task's checks through Foundry the way they run afterwards. Settings → Pre-check.
+- **A failing goal review is challenged before it reaches you.**
+  - Each failure a reviewer reports names its file and what goes wrong.
+  - A second session, the Challenger, tries to refute it from the code. One it refutes counts as passed and is shown, with both reasons, on the goal page and in the pull request.
+  - Settings → Challenge failing reviews.
+- **Before a blind retry, Foundry asks for a Suggestion.**
+  - When an attempt made no progress, or the next is the last, a short read-only session diagnoses the task, and its hint goes into the next attempt.
+  - Out of attempts, a Suggestion that recommends a new hint can earn the task one more attempt, once.
+  - Settings → Suggestion before a blind retry.
+- **A coding agent that cannot start spends no attempt.**
+  - One *Could not start* item quotes its own error and says what to fix, such as the line of Codex's `config.toml` it cannot read. Retry adds no attempt.
+  - Setup shows that line in red.
+  - Neither such a session nor a merge attempt counts in "attempt 2 of 3" or in the Reports retry rate.
+- **Work that has not landed holds the goal's folder.**
+  - A task that passes meanwhile waits to land, without running again.
+  - Nothing lands while a goal is paused: a gentle Pause lets work in flight finish, not land.
+  - Skip and Restart take a task's unlanded work out of the folder.
+- **After a Restart, a goal waits as blocked** once nothing else can go on while an item blocks it, instead of reading *running*.
+- **A data folder a newer Foundry used is shown as far as this one can read it**, and refused only where it has to be read whole.
+- **The guard and the reviewers' read-only shell close more gaps:**
+  - here-documents, macOS `sed` scripts, globs and comments are read as the shell reads them;
+  - `npx vercel` inside `bash -lc` is stopped.
+
 ## 3.4.3 — 2026-12-01
 
 **Antigravity can run commands again, and the guard reads exactly what a command does.**
