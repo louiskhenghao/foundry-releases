@@ -1,5 +1,22 @@
 # Foundry releases
 
+## 3.5.3 — 2026-12-01
+
+**A new file you make in the progress folder while a task's checks run is no longer committed, checks stopped by a pause run again before any paid session, and previews a crash left running are stopped.**
+
+- **New files made while a task's checks run are set aside, not committed.**
+  - In a goal's progress folder, a new file the checks list that the Worker neither stages nor changes is not committed: a file you made while they ran, or a report they wrote. It is set aside to `.foundry/<goal>/kept/` when the task lands.
+  - The Worker is told to stage every new file the work needs, such as a generated route tree.
+  - Edits to files already in the repository are still committed with the work, so what lands is what was checked.
+  - A goal review's fix task now finds the files its review's checks left, and they follow the same rule.
+- **Pause now, Cancel or a restart during a task's checks no longer costs a Worker turn.** When the session had already finished, the checks run again first. Only if they fail is the session resumed, told what fails. The Activity says "Checks run again … no session ran".
+- **Previews a crash left running are stopped at the next start.** Foundry records each preview's process group, and at its next start it stops only the groups it can confirm are its own; any other is left alone and named in a note.
+- **Your files stay yours:**
+  - a rollback in the progress folder sets kept files aside before it resets;
+  - taking a skipped task's work out never writes over an untracked file of yours;
+  - a deploy's commit never writes over a file of yours that the project ignores, such as a `.env`;
+  - `graphify-out/` is kept out of git.
+
 ## 3.5.2 — 2026-12-01
 
 **Foundry never deletes your work in a goal's progress folder, and never commits it.**
