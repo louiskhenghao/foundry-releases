@@ -1,5 +1,20 @@
 # Foundry releases
 
+## 3.5.1 — 2026-12-01
+
+**Foundry stops what it started, asks before it fixes what you accepted, and no longer throws away your uncommitted work when it writes the docs.**
+
+- **What a task's checks leave in its folder is the Worker's to sort out.** Test reports, coverage, a reformatted file: when a passing task's checks change or create files a commit would take, its Worker is told once and decides what belongs to the work. Foundry itself deletes and reverts nothing.
+  - The goal review's checks tell the fix task that follows. A merge's checks and the delivery's re-runs name what they left in the Activity.
+- **A failure you accepted by skipping a task is asked about, not fixed.**
+  - When the goal review finds a check you already accepted failing when you skipped its task, no paid fix task is spent on it. You are asked, and shown what the check said at your Skip beside what it says now.
+  - The Inbox calls it "Checks you accepted fail again".
+- **Checks stop with their engine.** A restart, a quit, Pause now, Cancel and Stop and retry now stop the checks under way, and no session starts on a paused goal.
+  - Stop and retry is offered for a check that runs past its own time limit, and the drawer shows which check runs and for how long.
+  - Restart now waits while a deploy or an install runs, and says so.
+- **Stopping a preview ends every process its command started.** A server that ignores the polite stop is killed after a few seconds, and a stopping Foundry starts no preview.
+- **Docs generation writes in a checkout of its own.** It never stages, reverts or deletes your uncommitted work in the progress folder. A doc you were editing is left out, kept in `.foundry/<goal>/docs-left/`, and named in a note.
+
 ## 3.5.0 — 2026-12-01
 
 **Foundry checks its own judgement before it asks you: a check nothing could judge is no longer a failure, a failing review is challenged, and a stuck task gets a diagnosis first.**
