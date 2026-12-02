@@ -1,5 +1,25 @@
 # Foundry releases
 
+## 3.6.1 — 2026-12-02
+
+**Secret-looking text stays out of what leaves your computer, a scaffolded app lands as files instead of a broken pointer, and a file you drop in the progress folder while the Worker runs its own Pre-check is no longer committed.**
+
+- **A repository a Worker's scaffolder creates lands as files.** `create-next-app`, `cargo new` and others run `git init` in a subfolder. Foundry now keeps a copy of that `.git` in `.foundry/<goal>/kept/` and commits the app's files, so your pull request no longer holds an empty gitlink.
+  - A scaffolder that runs `git init` without a commit no longer stalls the goal.
+  - A `.git` holding a socket (git's fsmonitor) no longer blocks the copy.
+  - A git worktree inside the folder is left alone.
+  - The Worker is told to use the scaffolder's no-git option.
+  - An older goal whose branch already holds such a pointer says how to turn it into files.
+- **New files from the Worker's own Pre-check are set aside, not committed.** In a goal's progress folder, a new file that appeared while the Worker ran its Pre-check, and that the Worker neither stages nor changes, is set aside to `.foundry/<goal>/kept/` when the task lands.
+  - The Pre-check's answer names every such file. Foundry records them on disk, so a restart keeps the rule.
+  - The Worker is told to stage each file the work needs by its path, never with `git add -A`.
+- **Secret-looking text stays out of what leaves your computer.**
+  - A Worker is told never to open or print a file it did not make.
+  - Text that looks like a secret (an API key, a token, a `password=` value) is replaced with `[redacted]` wherever it can leave your computer: Learnings, the Dossier and generated docs, the PRD, an investigation's report, pull request titles and bodies, notifications, and what Memory is sent. A note on the goal says where; it never shows the value.
+  - Docs runs check only the lines they add. Your own text is never changed.
+  - The Dossier no longer commits a path of this machine.
+- **`foundry goal new --auto-approve`'s help says such a goal's only generated doc is the Dossier.**
+
 ## 3.6.0 — 2026-12-02
 
 **Every goal now leaves a Dossier in its repository: why the work is the way it is, and what anyone who maintains it needs. It is plain Markdown in the goal's docs commit, readable without Foundry.**
