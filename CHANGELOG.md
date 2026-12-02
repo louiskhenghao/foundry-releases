@@ -1,5 +1,20 @@
 # Foundry releases
 
+## 3.6.2 — 2026-12-02
+
+**Pause now, Cancel and Stop and retry stop everything a goal has running, and two previews of one folder never install at once.**
+
+- **Pause now and Cancel stop a task's review and its landing merge too, not just its checks.**
+  - Nothing a stopped review or merge decided is acted on. Resume runs the checks again and asks a reviewer again, with no paid Worker turn for work that had passed.
+  - A Pause now during the catch-up before a task's session no longer lets that session start on the paused goal.
+- **Cancel stops a goal review's checks, its reviewer and its Challenger,** and the review records nothing. Resume reviews the goal again.
+- **Stop and retry during a task's review** stops the reviewer and waits for it.
+- **A Cancel while the docs are written after a passed review** stops the Documenter, commits none of its docs, and leaves the goal cancelled. Before, it ran on, paid, and marked the cancelled goal done.
+- **Pause now on a goal already pausing gently** stops its work at once, and the goal page offers **Stop now…** beside Keep going.
+- **Restart now says what it waits for,** naming each goal's step and check, or a delivery. A goal already pausing gently is told that Pause now stops its work at once.
+- **One folder's dependencies are installed once at a time.** A preview start that comes while an install runs waits for it; one whose install command differs runs its own afterwards. A stopping Foundry begins no install.
+- **The test suite** no longer leaves a check's shell loop running after a failed test.
+
 ## 3.6.1 — 2026-12-02
 
 **Secret-looking text stays out of what leaves your computer, a scaffolded app lands as files instead of a broken pointer, and a file you drop in the progress folder while the Worker runs its own Pre-check is no longer committed.**
