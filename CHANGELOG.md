@@ -1,5 +1,22 @@
 # Foundry releases
 
+## 3.6.0 — 2026-12-02
+
+**Every goal now leaves a Dossier in its repository: why the work is the way it is, and what anyone who maintains it needs. It is plain Markdown in the goal's docs commit, readable without Foundry.**
+
+- **The Dossier.** It is a new completion document, on by default for every goal, fast ones included. It writes only the parts this goal gives it something to say:
+  - **AGENTS.md:** a Foundry block on what the project is and how to run, test and deploy it, plus notes from the folder's Learnings. Your own text outside the block is kept.
+  - **CLAUDE.md:** imports AGENTS.md.
+  - **ARCHITECTURE.md:** the code map, written the first time and again when a module or entry point comes, goes or moves.
+  - **ADRs:** written in the repository's own ADR folder for the Decisions worth one.
+  - **The PRD's Outcome:** what shipped, what did not, checks that could not be verified, and follow-ups.
+  - Before it is committed, it is checked for paths of your machine, Foundry ids and broken links.
+- **Skills travel with the work.** The skills a goal used are copied into `.claude/skills` with an `.agents/skills` link when their licence allows it and they are 5 MB or less. The others are listed with how to install them, in `.claude/skills/THIRD-PARTY.md`.
+- **The PRD is written when you approve the Brief.** A feature goal's PRD is committed from the Brief before the first task starts, so every worker can read it. At the end it is finished in place with what was built. A fix or a chore no longer gets a PRD; its pull request tells it.
+- **Clarify reads the code map first.** While a repository's ARCHITECTURE.md still describes its code, Clarify reads it instead of building a code graph again.
+- **A Dossier for older work.** `foundry dossier <goal|folder>` and the goal page's **Write dossier** button add one to a goal that finished before this release, or to any folder.
+- **Attempts read the code graph Clarify built.** Each attempt now looks up code in the graph in the goal's own folder, not an old graph in your checkout or none at all.
+
 ## 3.5.4 — 2026-12-01
 
 **A restart during a task's checks no longer pays for a fresh attempt when the task is out of continuations, and the Activity says what really happens.**
