@@ -1,5 +1,14 @@
 # Foundry releases
 
+## 3.8.0 — 2026-12-03
+
+**The installer, the README and the docs now live in the releases repository, and the one-line install fetches from there.**
+
+- **The one-line install has a new address:** `curl -fsSL https://raw.githubusercontent.com/louiskhenghao/foundry-releases/main/install.sh | bash`. `foundry update` fetches the installer from there too.
+  - An install made earlier needs nothing: it takes the new address with this release.
+- **The user guide and the operator docs are published with each release**, beside this changelog, at <https://github.com/louiskhenghao/foundry-releases>. What you read there is the newest release's.
+- Nothing changes in the app itself.
+
 ## 3.7.0 — 2026-12-03
 
 **Memory works with Codex and Antigravity too, and each coding agent's own settings file can be edited and checked in Settings.**

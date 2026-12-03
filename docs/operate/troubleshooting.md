@@ -1,0 +1,265 @@
+# Troubleshooting
+
+This page is for the person who runs Foundry: native accounts, engine log lines, restarts and media-tool keys.
+What the messages on a goal mean for the person running it (task states, Inbox notices) is in
+[docs/guide/when-foundry-needs-you.md](../guide/when-foundry-needs-you.md); costs are in
+[docs/guide/costs-and-usage.md](../guide/costs-and-usage.md).
+
+Where to look:
+
+- **Setup** page, or `doctor` on the command line: is the machine ready?
+- **Server output**: `foundry logs`, **Show Log** in the app's menu (`~/Library/Logs/Foundry/app.log`), or the
+  binary's service log (`journalctl --user -u foundry`). Lines in brackets, such as `[settings] …` or `[update] …`,
+  only appear here.
+- **Engine notes**: short messages the engine records in its event log. Notes about a goal appear in that goal's
+  timeline.
+- `GET /api/health`: is the engine busy, paused or waiting for a restart?
+
+---
+
+## Setup and Accounts disagree about an installed CLI
+
+Older versions captured the CLI path when Foundry started. A later CLI installation could make Setup pass while Accounts still reported `codex CLI not installed` (or the Claude equivalent), even after a forced account refresh. Accounts now resolves the binary again for status, sign-in and sign-out and invalidates its cached result when the resolved path changes.
+
+Update Foundry and restart when idle. On an older version, an idle restart is also a workaround; reinstalling the CLI or clearing credentials is unnecessary. If it persists, compare **Settings → Engine (install)** with the environment that launches the server: an explicit binary override takes precedence over PATH, and Setup/Accounts must use the same configured native home. A change to PATH in another terminal does not change an already-running server’s environment.
+
+## A recommended skill path no longer exists
+
+`resolving-merge-conflicts` was removed by Matt Pocock upstream. The current **Development workflow — Matt Pocock's engineering skills** bundle has eight entries and no longer requests it; built-in Merger instructions cover conflicts. Update Foundry and retry the bundle. For other missing paths, inspect the install log and current upstream layout. Foundry will not silently substitute another agent’s same-named skill. See [skill compatibility](../guide/settings.md#skill-compatibility).
+
+## Doctor checks
+
+```bash
+foundry doctor                       # without the server it skips the markitdown, Models and Notifications checks
+foundry doctor --provider codex      # or claude, or agy
+```
+
+`✘` is an error and makes `doctor` exit with 1. `⚠` is optional. The **Setup** page shows the same list with fix
+buttons.
+
+| Check | What it tests | Fix |
+|---|---|---|
+| Claude Code CLI | `claude` is on the `PATH` (or at **Settings → Engine (install) → claude binary**) and runs | `npm install -g @anthropic-ai/claude-code` |
+| Claude login | Claude Code is signed in | **Sign in** on the Setup page, or `claude auth login` |
+| Codex CLI | selected executable supports native execution and required hooks | install or update `@openai/codex` (**Install** on the Setup page) |
+| Codex login | the configured native home is signed in with ChatGPT | **Sign in** for Codex on Setup, or `codex login`; API-key inference is unsupported |
+| git | `git` is on the `PATH` | install git (`xcode-select --install` on macOS) |
+| REA native engines (optional) | with the `rea` MCP server installed: Hopper, Ghidra (`GHIDRA_INSTALL_DIR`) or IDA was found, so native apps and binaries can be analysed; websites, JavaScript/Electron, .NET and Android packages need none | install one of them; Ghidra is free |
+| Bun runtime | the Bun Foundry runs on, compiled into the app and the binary | nothing: it passes there |
+| uv | uv is installed (graphify and markitdown install with it) | **Install** on the Setup page, or `foundry setup` |
+| Required: graphify | the graphify CLI is installed | **Install** on the Setup page, or `uv tool install --python 3.12 graphifyy && graphify install --platform claude` |
+| `<skill> backend` (⚠) | an installed image skill has the API key it needs | see [Image-generation keys](#image-generation-keys) |
+| GitHub CLI (optional) (⚠) | `gh` is installed and logged in to github.com | **Sign in** on the Setup page, or `gh auth login --web`; only needed for push / PR / auto-merge delivery |
+| markitdown (optional) (⚠) | the document converter is installed | **Install markitdown** on the Setup page, or `uv tool install --python 3.12 'markitdown[all]'` |
+| Models (presets in use) (⚠) | every model named in the presets in use has resolved on this machine and did not fail last time | test the model in **Settings → Models & limits**, or pick another |
+| Notifications (optional) (⚠) | Telegram or Discord is configured | [notifications.md](./notifications.md) |
+| foundry in the terminal (optional) (⚠) | the `foundry` command is in `~/.local/bin` and your shell finds it | **Install** on the Setup page, or `foundry link`; add the line it shows to your shell's settings |
+| Stale skill copies (⚠) | no loose copy in `~/.claude/skills` hides a newer plugin skill of the same name | **Trash N stale copies** on the Setup page (goes to the skills trash, restorable) |
+| Skill updates (⚠) | installed skill sources are up to date | open the **Extensions** page (Skills tab) |
+| Skills directory writable | Foundry can write to the selected backend’s user skill directory | fix the folder's permissions |
+| settings.json (⚠) | Claude Code's `settings.json` parses and its hook commands exist | fix the file; a missing hook command makes every session log hook errors |
+
+---
+
+## Codex account and compatibility problems
+
+Choose **Coding agent → Codex** in Setup, Settings, Extensions or Usage before diagnosing the native account. The backend switch filters that page; it does not move existing goals or sign out the other account.
+
+| What you see | What to do |
+|---|---|
+| Required hooks or hook canary unavailable | Update to a CLI supporting `SessionStart` and `PreToolUse`. Foundry deliberately refuses to start an unguarded session. |
+| A task waits on *Could not start* quoting `Error loading config.toml`, and Setup's Codex login says *Codex cannot read its configuration* | Codex refuses to start when its `config.toml` does not parse; both name the file, the line and the column, as `codex login status` does in a terminal, and Setup asks you to correct that line instead of signing in (its **Codex CLI** and **Codex configuration** rows say the same). Fix it, then **Retry** the item: every task waiting on it goes again, and no attempt was used. A tool that rewrites `~/.codex/config.toml` line by line can leave half of a multi-line value behind. |
+| Sandbox initialization fails (Linux) | Check the kernel's sandbox support, and the container's configuration when the binary runs inside one. Foundry does not retry with unrestricted access. |
+| API-key login detected / ChatGPT sign-in required | Sign in through Setup’s Codex account or `codex login`. Media-tool keys in Settings do not authenticate Codex inference. |
+| Only a weekly quota appears | This is supported. Foundry shows windows the native account actually returns; a missing five-hour window is not an error. |
+| Quota or plugin inventory unavailable | Verify the configured binary/home and native sign-in, then Refresh. Unknown data is not an empty inventory or unlimited usage. |
+| A discovered model cannot run | Discovery describes CLI capabilities, not account entitlement. Test the model and effort under the correct account; invalid effort/auth/quota errors do not trigger model fallback. |
+| MCP tool denied | Open the goal’s Inbox and allow that server for Codex only if intended. Claude’s allowlist is separate; plugin installation does not grant permission. |
+| Account or extension change returns `409` | Wait for Foundry’s active sessions/goals to finish, then retry. Native account changes affect the shared CLI home. |
+| Data directory belongs to another backend | Keep the original launch profile and choose Codex per goal, or use a distinct data folder (`FOUNDRY_DATA_DIR`, or Settings → Engine (install) → Data folder). Do not erase the ownership marker to force a migration. |
+| A banner says *This data folder was last used by a newer Foundry (…): update Foundry to see everything*; a goal's page or Timeline says *n records are not shown*; `foundry replay`, an export, an import or a move refuses with *… a newer Foundry (…) wrote, which this one cannot read …*; a folder tested in Settings → Engine (install) fails its **Version** check with *written by a newer Foundry (…)* | A newer Foundry has worked in that folder since: it recorded kinds of events, or values, or changed the database, in ways this version cannot read. This version shows what it can and changes nothing of what it cannot. Update Foundry (About & updates) to see everything and to replay, export or move it again, or restore the backup taken before that update. The refused goals can be left out of an export meanwhile. |
+| Foundry started on the default data folder, with a notice that the chosen one is not there | The folder chosen in Settings was not found at start (an external disk not mounted, a path renamed). Mount it and restart, or press **Keep this folder** to make the default the choice. The choice lives in `~/.foundry/config.json`. |
+
+See [Codex setup and limits](codex.md) and [mixed-provider upgrades](updates-and-backup.md#upgrading-to-mixed-provider-goals).
+
+## Engine log lines and notes
+
+### Restarts and recovery
+
+| Line or note | Meaning | What to do |
+|---|---|---|
+| *attempt … was interrupted by an engine restart; its session will be resumed* | A session was cut by a restart. It is resumed with its context kept (a continuation). No retry is used up. | Nothing. |
+| *attempt … was orphaned by an engine restart* | The attempt could not be resumed: no session had started yet, its continuations were used up, or it was not a work session (a merge, for example). A fresh attempt runs; for a work attempt the lost attempt is given back. | Nothing. |
+| delivery failed: *engine restarted during delivery — run Deliver again (every step is idempotent)* | The engine stopped in the middle of a delivery. | Press **Deliver** again. Next time, check `busy.delivering` before restarting. |
+| *"X" was ready but had not started; you asked Foundry to start it now* | **Start now** was pressed on a ready task nothing held back. | Nothing. If it keeps happening, report it with the engine log. |
+| attempt concluded *stuck; stopped by you* (or *— resumes next*) | **Stop and retry** concluded work that had no live session, the way a restart would: a started session resumes, an attempt that never had one is given back. | Nothing. Earlier versions could hang here when a check's dev server kept its output open; checks, installs and timed git commands now run in their own process group and are killed whole on a timeout. |
+
+### Settings and models
+
+| Line or note | Meaning | What to do |
+|---|---|---|
+| `[settings] ignoring env value for <key>: …` or `ignoring file value …` | An environment variable or a saved value is invalid. The next layer (variable, then default) is used instead. | Fix the variable or the value. Valid values: [configuration.md](./configuration.md). |
+| `[settings] FOUNDRY_MODEL_STRONG is set but no longer does anything: models come from presets (Settings → Models & limits)` (also `FOUNDRY_MODEL_WORKER`, `FOUNDRY_GOAL_REVIEWER`) | The old model tiers are gone. Only the housekeeping model (`FOUNDRY_MODEL_CHEAP`) is still read. | Remove the variable from the environment Foundry starts with. Choose models in **Settings → Models & limits**. |
+| *Models now come from presets: Code = Production, Docs & research = Balanced, Media = Balanced …* | One-time move of an older install's saved model tiers to presets. The note lists the old tiers. | Pick other presets in **Settings → Models & limits** if you prefer. |
+| *model X is unavailable (…); … sessions of this goal now use Y* | A model alias or id did not resolve (deprecated, retired, typo). The session re-ran with the next model in **Fallbacks**. | Check the model in **Settings → Models & limits**. |
+| `[claude-code:unrecognized_model] {"model":"claude-fable-5-2",…}` in a live log | Your Claude Code is older than the model (Fable 5.2 needs 2.1.321, Fable 5.1 needs 2.1.259). The request still goes through. | Update Claude Code: **Update Claude Code** under Settings → Models & limits → **Sync models**, or **Update** on the Setup page; by hand, `claude install latest` (native install; `claude update` stays on the `stable` channel if the install follows it) or `npm install -g @anthropic-ai/claude-code@latest`. |
+| `[models] sync: N id(s) in the Claude Code binary; fable → …, opus → …` | Foundry read the model ids your Claude Code knows and resolved the family aliases. Runs on demand and when the Claude Code version changes. | Nothing. |
+
+### Usage limits
+
+| Line or note | Meaning | What to do |
+|---|---|---|
+| `rate_limit.paused` | New sessions for the event’s backend wait; the other backend continues. The pause survives restart. Its retry time comes from a reported reset or a short backoff when none is known. | Check `pausedUntilByProvider` on `/api/health` or the matching Usage page. |
+| `rate_limit.resumed` | The retry time was reached, **Resume now** was pressed, or a saved pause longer than any usage window was lifted at start; unfinished goals for that backend are woken. It does not prove the account limit has reset. | A renewed rejection can pause that backend again. |
+| A pause weeks away while the coding agent works fine | An extra-usage (overage) window reported as rejected, which resets monthly. It no longer pauses unless sessions run on extra usage; a pause saved before that is lifted at the next start. | Update, or press **Resume now**. |
+| task back to ready: *attempt N was stopped by a usage limit; its session resumes when sessions run again* | A worker session was cut by its account's limit. The attempt waits as interrupted, is not reviewed, costs no retry, and resumes its own session (a `usage_limit` continuation, past the continuation cap) once sessions run again, after a restart too. | Nothing; or switch accounts (ADR-0065). |
+| `account.limited` | An account's usage limit stopped a session; that account is passed over until the reset in the event. A provider being overloaded is not an account's limit. | Nothing. |
+| *Claude: new sessions run on b@… (were on a@…) — switched automatically: the usage limit of a@…* | Auto switch moved new sessions to the next account that is not limited (`account.switched`, `auto: true`). It stays current after the old one resets. With every account limited, `rate_limit.paused` waits for the first reset instead. | Nothing. Turn Auto switch off on the Accounts page to pause instead. |
+| *attempt … its session could not be resumed (…); a new session takes over with a handoff* | The coding agent refused to resume the attempt's session: the conversation was not where it looked, or the API rejected its earlier turns (as it may on another account). A new session got the task's full prompt plus a handoff of the earlier session's commits, changes and last words. | Nothing. If it happens on every switch, report the error text it names. |
+| `[accounts] could not link the shared parts into …` | Before a session on an added account, Foundry could not link the native home's skills, plugins, settings or transcripts into the account's home (a permission, a full disk). The session still runs. | Check that folder under `data/accounts/`. |
+| Antigravity's limit never paused (older versions) | agy wrote its quota error as `short_error`, which Foundry did not read. It now pauses until the "Resets in …" the error names. | Update. |
+
+### Git and merges
+
+| Line or note | Meaning | What to do |
+|---|---|---|
+| *baseline at abc1234: N must check(s) already failing on the goal branch …* | The goal's own checks already fail before the merge. Merges are judged on regressions only, so a correct merge is not blocked. | Nothing now. The goal cannot finish until the checks pass. |
+| *merge attempt N for …: N must check(s) fail but already failed on the goal branch before the merge — accepted* | The rule above, applied to a merge. | Nothing. |
+| *catch-up: merged N goal-branch commit(s) into … before …* | A task's worktree was brought up to date with the goal branch. | Nothing. |
+| *catch-up: … has an unfinished merge with conflicts in …; leaving it for the worker* | An earlier session left a merge open. The next session is told to finish it. | Nothing. |
+| *pull --ff-only … in …: …* | Result of the *pull into my checkout* button on the Repository card. Uncommitted changes or diverged branches mean your checkout was not moved. | Commit or stash in your checkout, then try again. |
+
+### Skills and tools
+
+| Line or note | Meaning | What to do |
+|---|---|---|
+| *N skill(s) installed for this stack (content in …)* | `npx autoskills` installed project skills into the goal workspace. They are git-excluded. | Nothing. Turn off in **Settings → Skills** (*autoskills per goal*). |
+| *…; N stale tracked link(s) removed from the index* | An older run let skill links into git. They were removed from the index; the files stay on disk. | Inspect the diff and remove only Foundry-created stale links from tracking; preserve intentional project skills. Codex autoskills uses `.agents/skills`. |
+| *no stack manifest (package.json, pyproject.toml, go.mod, …) in the repository yet — retried after each task until one appears* | Empty repository: nothing to detect yet. The install runs once a task creates a manifest. | Nothing. |
+| *tool install …*, *markitdown install …*, *playwright install …* `exited N` | Result of an install started from the Setup or Settings page. | On a non-zero exit, read the install log on that page. |
+
+### The progress folder
+
+| Line or note | Meaning | What to do |
+|---|---|---|
+| *N uncommitted change(s) in the progress folder that Foundry did not make were moved to … before …* | A step was about to run in the goal's progress folder, which held changes nobody committed (yours, or files the running app wrote). They were copied to the `kept/` folder the note names, with a `manifest.json`, and cleared from the progress folder (ADR-0127). | Take back what you need from that folder. To hand Foundry a change while the goal runs, commit it in the progress folder. |
+| *… uncommitted change(s) in the progress folder could not be copied aside, so none was removed and the step did not run* | The copy failed (a full disk, a folder that cannot be written). Nothing was changed. | Free the space or fix the folder; the step is tried again (a task's attempt after an engine error, Resume delivery, Finish again). |
+| *the progress folder has a merge in progress: finish or abort it there first* (or a cherry-pick, a revert, a rebase) | Someone left a merge, cherry-pick, revert or rebase half done in the progress folder, conflicted or not; no step runs over it (moving a resolved merge's files aside would let the next commit record the other side as merged without its changes). A task that passed its checks waits to land meanwhile, tried every half minute. | `git merge --abort` (or `cherry-pick --abort`, `revert --abort`, `rebase --abort`) in the progress folder, or finish it and commit. |
+| *the submodule … is at another commit than the goal branch records: commit or reset it there first* | A submodule in the progress folder was moved to another commit. No copy of it can be put back, so the step waits (files changed inside a submodule do not stop anything). | Commit the new submodule commit in the progress folder, or reset it (`git submodule update`). |
+| *… is committed only as a pointer to a commit of its own repository (a gitlink with no .gitmodules entry …), and that commit moved* | A folder a task's scaffolder made a git repository of (`git init`) was committed by an earlier Foundry as a gitlink: a pointer to that repository's commit, not its files, so a clone of the goal branch gets an empty folder. Someone then committed inside that folder, which moved its commit, and the step waits (ADR-0127, amended). Foundry now keeps such a repository's history aside and commits its files instead. | In the progress folder: move `<folder>/.git` out of the folder (it holds that repository's history), then `git rm --cached <folder>`, `git add <folder>` and commit. The step is tried again. |
+| *… is committed only as a pointer to a commit of its own repository (…), so what changed inside it is not in the work* (or *…, and the files in its folder here are not in the work: git sees none of them*) | The same kind of folder, committed by an earlier Foundry as a pointer, has changes inside it, a task's work among them; `git add -A` takes none of them, so no commit of the goal carries them. In a task's own folder the pointer is checked out as an empty folder with no `.git`, and git does not see files put there at all. Said once per folder while Foundry runs. | The same steps as above, in the progress folder: committing the folder's files commits what was changed inside it too. |
+| *… became a git repository of its own during the session (a scaffolder's git init) … moved to …* | A task's tool ran `git init` in a subfolder. Its history (`.git`) was moved to the `kept/` folder the note names, with a `manifest.json`, and its files are committed with the task's work, so a clone gets them (ADR-0127, amended). | Nothing. To keep that history, move the `.git` back into the folder after the goal, in your own checkout. |
+| *… has a .git that is a file or a link (a git worktree of another repository, it seems) … left as it is, and out of the snapshot* | A task's session left a git worktree (`git worktree add`, or a subagent's worktree) or a link to a `.git` inside its folder. It holds no history of its own, so it is not taken apart; it stays where it is and no commit takes it. | Remove it (`git worktree remove` in the repository it belongs to) or move it out of the folder if it should not be there. |
+| *… its history (.git) could not be copied aside …* or *… changed while it was being copied aside …, so it was not removed* | The `.git` of a repository a session made could not be copied (a full disk, a folder that cannot be written), or a program kept writing in it while it was copied. Nothing was removed; the folder stays a repository of its own and the snapshot leaves it out, untracked. In a task's own folder the next snapshot tries again; in the progress folder it is moved aside whole when the task lands. | Free the space, or stop what writes in that `.git` (a dev server's tooling). |
+| *the progress folder's changes were copied to … but … could not be cleared* (or *appeared meanwhile*) | The copy is made, but git or the file system would not clear a path (a lock held throughout, a read-only folder), or a file appeared while it was being copied. Nothing of yours was lost; the step did not run, so nothing was committed. | Fix what is in the way (close the program holding the lock, make the folder writable, stop writing there); the step is tried again. |
+| *the progress folder's uncommitted changes could not be moved aside before …: … changed again while they were being copied* | A program keeps writing those files (a running preview's log or dev database). Nothing was cleared and no copy was kept; the task waits and is tried again. | Stop the preview or dev server, or add those files to `.gitignore`. |
+| *the changes moved aside from this goal's progress folder now take … in …; nothing there is removed automatically* | The goal's `kept/` passed about a gigabyte. | Delete the folders you no longer need; Foundry never removes them itself. |
+| *… passed its checks and waits to land: git refused its landing commit, as a commit hook of the repository does: …* | A commit hook (a linter, a commit-message check) refused the task's landing commit. The folder was left as it was and the task waits to land, tried again every half minute; its work is not run again. | Fix what the hook says (in the progress folder, or the hook itself), and it lands at its next try. |
+| *the goal's branch … has N commit(s) Foundry did not make, which Re-run Clarify would delete* | You committed on the goal's branch before approving the Brief. | Move the commits to a branch of your own (`git branch mine goal/…`), then reset the goal branch, or approve the Brief instead. |
+| *… moved, but the refresh of … is skipped while the progress folder has uncommitted changes* | The optional refresh of the base between tasks does not move your changes aside itself. A task that starts in the progress folder moves them aside first, and the refresh then runs; before a task that works in a folder of its own it is skipped. | Commit or remove the changes, or let the next task in the progress folder move them aside. |
+| *the merge in … could not be undone: …* | A merge that did not land could not be aborted (another program held git's lock throughout). | Run `git merge --abort` or `git cherry-pick --abort` there before anything else lands. |
+
+### Previews, self-check and completion
+
+| Line or note | Meaning | What to do |
+|---|---|---|
+| `[preview] … did not answer within 90s — the server may still be starting` | The dev server started but nothing listened on the port in time (slow install, wrong port flag). | Look at the server output on the goal's Preview card. Set the run command in the Brief (use `{port}`). |
+| `[services] Docker was not running; opened Docker, waiting for it` then `[services] Docker 27.x is up` | A preview needed the repository's compose services and Docker's daemon was down; Foundry opened the Docker that is installed (Docker Desktop, OrbStack, Rancher Desktop, colima, or Docker Desktop's user service on Linux). | Nothing. |
+| *Docker is installed but not running, and Foundry cannot start it here* / *Docker did not answer within 120 s* | Foundry found nothing it knows how to start, or the daemon never answered. The apps start without their services. | Start Docker yourself, then start the preview again. |
+| *milestone walkthrough: took N environment variable(s) the app needs from your checkout's env files (…)* | Keys the app's example env files ask for were missing and your checkout's untracked env files had them. Keys already entered are kept. | Nothing. Review them in the Preview card's environment panel. |
+| *N screenshot(s) showed HTTP 404 at /dev and were left out: the preview is not showing the milestone* | The walkthrough saw only error pages. With a mock command (or a `dev:mock` script) it runs again against fake data first. | Make the app start (environment, services), or add a `dev:mock` script / **Mock command** in **How to run it**. |
+| A preview fails with `EADDRINUSE` on a port `lsof -i tcp:<port>` shows as free | Something holds the port on another address, out of sight of `lsof` without sudo: usually `tailscale serve --https=<port>`, which Foundry adds for a preview's tailnet link (or you added). Before 1.3.2 Foundry only checked loopback and gave that port to the app anyway; now it picks another. | **⚙ → Ports** (or `foundry ports`) names the holder; **Stop & release** frees it. By hand: `tailscale serve status`, then `tailscale serve --https=<port> off`; `sudo lsof -nP -iTCP:<port> -sTCP:LISTEN` shows other holders. |
+| *self-check could not run: …* | The goal has the self-check on, but there is no run command, or Chromium is missing or cannot start. The check counts as an error, not a failure. | **Settings → Preview & self-check → Install Chromium**; or set the run command; or turn the goal's self-check off. |
+| *graph refresh: pull ok, graphify ok, gitnexus skipped* | After delivery (or at done for local goals) the code graph was refreshed. For delivered goals Foundry first tries to fast-forward your checkout (`pull`); `pull skipped` means it had uncommitted changes or had diverged. A tool marked `skipped` is not on the `PATH`. | Nothing. Fast-forward your checkout yourself if `pull` was skipped. |
+| *docs generation failed: …* | The documentation session failed. The goal still finishes. *the docs commit … could not be brought onto the branch* means the goal's branch moved while the docs were written (a commit made in the progress folder), or a file appeared there that the docs commit would have written over. | **Re-run** the docs on the goal's Completion card, or write them by hand. |
+| *docs generation left … as it is in …: it has uncommitted changes there* | The Documenter wrote a document you had uncommitted changes to in the progress folder. Your version was kept and that document was not committed; the others were. The Documenter's version is kept in a folder of that run's own under `docs-left/`, beside the progress folder under `.foundry/`; the note names it. A later docs run or the tidy-up after the merge does not remove it. | Nothing, or merge what you need from that version by hand. |
+| *N artifact(s) delivered to …* | A media goal's files were copied to its output folder. | Nothing. |
+| *artifact delivery to … failed: …* | Copying to the output folder failed (permissions, missing disk). The goal still finishes; the files stay in the goal workspace. | Fix the folder and copy the files by hand. |
+| `[artifacts] …: N file(s) copied to the goal workspace` | A media task's files were saved into the goal workspace before its worktree was removed. | Nothing. |
+| Preview, **VS Code (web)** and notification links all point at `localhost` although Tailscale runs | Foundry found no tailnet name. Before 1.3.1, a Foundry run by launchd that called the Mac app's own binary (no `tailscale` on `PATH`) got *The Tailscale GUI failed to start* instead of an answer. | Update. Otherwise install the CLI from the Tailscale app's settings, or set **Tailscale name** in **Settings → Notifications**. |
+| *notification via telegram (or discord) failed after 3 tries: …* | A notification could not be sent and was dropped. | See [notifications.md](./notifications.md#troubleshooting). |
+
+---
+
+## Restarting safely
+
+**Prefer the built-in update to a manual restart** ([updates-and-backup.md](./updates-and-backup.md#self-update)). It
+waits for running work by itself.
+
+If you restart by hand:
+
+1. **Check that nothing is running.**
+
+   ```bash
+   curl -s http://127.0.0.1:4111/api/health
+   ```
+
+   ```json
+   {"ok":true,"active":0,"busy":{"sessions":0,"attempts":0,"clarifying":0,"reviewing":0,"delivering":0,"total":0},
+    "events":1234,"pausedUntil":null,"pausedUntilByProvider":{"claude":null,"codex":null},"restartNeeded":[],"version":"0.4.0","updateAvailable":false,"updating":false}
+   ```
+
+   | Field | Meaning |
+   |---|---|
+   | `active` | same as `busy.total`: everything a restart would interrupt. It should be `0`. |
+   | `busy.sessions` | owned agent sessions across both backends |
+   | `busy.attempts` | task attempts in flight, including between two sessions |
+   | `busy.clarifying`, `busy.reviewing` | Clarify and goal-review runs |
+   | `busy.delivering` | deliveries in progress. **Never restart while this is not `0`.** |
+   | `pausedUntil` | legacy launch-profile retry time, or `null` |
+   | `pausedUntilByProvider` | separate `claude` and `codex` retry times; absent pauses are `null` |
+   | `restartNeeded` | settings changed since start that only apply after a restart: `engine.port`, `engine.host`, `engine.claudeBin`, `engine.claudeHome`, `engine.codexBin`, `engine.codexHome` |
+   | `updating` | a self-update is draining or running |
+
+   A goal's state does not matter. A running goal with `active: 0` (waiting on a serial task, or paused by a usage
+   limit) is safe to restart.
+
+2. **If `active` is not `0`,** a restart still loses little: a work session that already has a session id resumes as a
+   continuation, but replaying the segment consumes additional account usage. A merge session, or a session that had not started yet,
+   is orphaned and costs a fresh attempt. A delivery is marked failed and must be started again.
+
+3. **Restart it the way it runs.** `foundry restart` restarts the app or the binary's service. Without that command,
+   choose **Quit Foundry** in the app's menu and open the app again; the binary's service restarts with
+   `systemctl --user restart foundry` (Linux) or `launchctl kickstart -k gui/$(id -u)/dev.foundry.server` (macOS).
+   Never stop the process found by its port (`lsof -ti :4111 | head -1`): that can be your browser.
+
+### Checking the event log with `replay`
+
+Foundry's event log is the source of truth; the tables the UI reads are rebuilt from it. `replay` rebuilds those tables
+from the log and compares them with what was there before. Run it with the engine stopped:
+
+```bash
+foundry stop                 # or Quit Foundry in the app's menu
+foundry replay --verify
+foundry start                # or open the app again
+```
+
+Use the same `FOUNDRY_PROVIDER` and `FOUNDRY_DATA_DIR` as the server: the binary's service sets `FOUNDRY_PROVIDER` to the first coding agent chosen at install, and a terminal does not have it. Never use an older release to replay mixed-provider data. A release older than the one that last used the folder refuses to replay a log holding records it cannot read, says so in one sentence, and keeps the tables as they were.
+
+It prints `replayed N events; read models identical ✔`. When they differ, it prints `DIFFER ✘`, lists the tables and
+(with `--verify`) exits with 1. Either way the rebuilt tables are kept.
+
+After an update that adds new fields with defaults, run `replay` once and then `replay --verify`. The second run must
+print *identical*.
+
+---
+
+## Image-generation keys
+
+Claude uses its native login and Codex uses ChatGPT login only. Image/media skills are separate tools and may need their own generation API keys; these keys do not enable Codex API inference.
+
+| Image pack (**Settings → Skills → Image skills**) | Needs |
+|---|---|
+| `gpt-image-2` (default) | `OPENAI_API_KEY` (any OpenAI-compatible endpoint; `OPENAI_BASE_URL` changes the host) |
+| `claude-image-gen` | `GEMINI_API_KEY` by default (its OpenAI mode uses the OpenAI key) |
+
+Set the key in **Settings → Tools & keys** (*OpenAI-compatible API key*, *OpenAI-compatible base URL*,
+*Gemini API key*, *Kimi (Moonshot) API key*). It is stored in `settings.json` in the configured data directory and applies to the next session,
+without a restart. `OPENAI_API_KEY` or `GEMINI_API_KEY` in the environment Foundry starts with works too; a key saved
+in Settings wins.
+
+Every session inherits the key, so every session can see it.
+
+Without a key, the skill runs in advisory mode and workers hand-author SVG or HTML renders instead, which look much
+worse. You notice it three ways: the doctor warns (*gpt-image-2 backend*), the worker's prompt carries a ⚠ note, and
+the Clarifier records an assumption on image goals that you can reject before approving the Brief.
