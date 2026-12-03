@@ -1,5 +1,13 @@
 # Foundry releases
 
+## 3.6.3 — 2026-12-03
+
+**A delivery's Cancel stops its fix of CI or of review comments at once.**
+
+- **Cancel on the Delivery tab stops a fix in progress.** Before, it stopped only the delivery's waits: the fix's session, its checks, its Task review and the goal's checks run again on it went on, paid, and further fix attempts followed before the delivery noticed. Restart now waited for all of it.
+  - Now the fix's session is killed, its checks and review stop, and no other attempt starts. Nothing of it is committed or pushed.
+  - The fix task is left blocked, never running, and the delivery ends cancelled with no Inbox item.
+
 ## 3.6.2 — 2026-12-02
 
 **Pause now, Cancel and Stop and retry stop everything a goal has running, and two previews of one folder never install at once.**
