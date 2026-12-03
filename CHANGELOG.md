@@ -1,5 +1,22 @@
 # Foundry releases
 
+## 3.7.0 — 2026-12-03
+
+**Memory works with Codex and Antigravity too, and each coding agent's own settings file can be edited and checked in Settings.**
+
+- **Settings → Agent config files.** Claude Code's `settings.json`, Codex's `config.toml`, and Antigravity's `settings.json` and MCP list open in an editor.
+  - An edit is checked as you type: the syntax with its line and column, the keys Foundry knows, and Codex and Antigravity loading the file themselves. The line with the mistake is marked red.
+  - **Format** tidies a valid file. **Save…** shows the change line by line before it writes, and refuses when the file changed on disk meanwhile.
+  - The old file is copied to the data folder first. Keys and tokens are shown as `[hidden:…]` and stay as they were unless you type over them.
+- **Memory (Hindsight) for every coding agent.**
+  - **Connect Antigravity** adds Hindsight to Antigravity's own MCP list. Its sessions are then told their memory bank, as Claude Code's and Codex's are.
+  - A coding agent that cannot read its own configuration is shown with the reason, instead of missing from the card.
+  - **Its LLM** chooses whose sign-in the server Foundry runs uses: Auto, Claude Code or Codex. Saving another one restarts the server.
+  - Not yet tried live: an Antigravity session calling Hindsight's tools.
+- **The Hindsight card's log** shows all its kept lines, one row each, errors in red, and stays at the newest line. The settings below it say what each one does.
+- **Templates open Filled in.** Use asks whether the inputs start filled in with the examples or blank, and the New goal form can switch with **Fill in the examples** and **Clear**.
+- **Release notes read as formatted text** under About & updates and in the update dialog, in a taller box.
+
 ## 3.6.3 — 2026-12-03
 
 **A delivery's Cancel stops its fix of CI or of review comments at once.**
